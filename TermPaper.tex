@@ -1,0 +1,386 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{natbib}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\doublespacing
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+\begin{document}
+
+\begin{titlepage}
+\begin{center}
+{\Large \textbf{Forecasting EUR/USD Realized Volatility\\with Bayesian Variable Selection}}\\[1.5em]
+Nunnapat Pulsawas\\
+Student ID: 2024230066\\
+December 2, 2026
+\end{center}
+\vspace{1.5em}
+\begin{abstract}
+\noindent I forecast the monthly realized volatility of the euro--dollar exchange rate with a regression that always contains a monthly HAR block and uses a spike-and-slab prior to choose among 31 other predictors. These come from global risk, interest rates, real activity, commodities, equity markets, the technology sector and volatility in other currency pairs. In 192 out-of-sample months from 2010M1 to 2025M12, the selection model has the lowest RMSE and QLIKE loss and the highest log predictive likelihood at the one-month horizon. Its squared forecast error is 8.6\% lower than that of an AR(1), and Clark--West tests reject equal accuracy against both AR(1) and HAR. The advantage becomes smaller as the horizon gets longer, and at twelve months the AR(1) forecasts best. Most predictors have low posterior inclusion probabilities. The US--euro short-rate differential and the downside of US stock returns are the main exceptions, and the set of important variables changes with the horizon. I find little evidence that technology-sector variables have become more important after 2020. Option-implied volatility still contains information that my model does not capture.
+\end{abstract}
+\end{titlepage}
+
+\section{Introduction}
+
+This paper forecasts next month's realized volatility of EUR/USD, measured from daily log returns and used in logs. EUR/USD is the most actively traded currency pair, and expected volatility is the main input when its options are priced. A one-month forecast fits well with how this market works, because one-month at-the-money options are among the most actively quoted contracts, and the floating leg of a one-month variance swap is computed from the same squared daily log returns that I use to build the target.
+
+Many decisions depend on a forecast like this. An option dealer compares it with implied volatility to judge whether options are expensive or cheap, and a dealer who sells options and delta-hedges them earns money when realized volatility ends up below the implied level and loses money when it ends up above. Corporate treasurers who hedge euro receivables or payables pay premiums that rise with expected volatility, so the forecast affects how much they hedge and when. Banks and fund managers use volatility forecasts for value-at-risk, margins and position limits, and central banks watch currency volatility as a sign of market stress. A forecast that is too low leaves hedges and risk limits too loose when volatility suddenly rises, as in March 2020, while a forecast that is too high makes protection look too expensive and ties up capital.
+
+Bayesian variable selection suits this problem well. Realized volatility is persistent, so its own lags explain a large part of next month's value, but many economic variables could add something and theory gives no clear list of which ones. With about 30 candidates and around 300 monthly observations, least squares tends to overfit, and several candidates (the VIX, credit spreads and policy uncertainty, for example) rise together in a crisis, which makes their individual coefficients unstable. The spike-and-slab prior of \citet{GeorgeMcCulloch1993} attaches an inclusion indicator to each coefficient. The posterior then gives a probability that each predictor belongs in the model, and the forecast is averaged over the models that the Gibbs sampler visits, so uncertainty about the model is kept in the forecast.
+
+Most of the exchange rate forecasting literature is about returns. \citet{MeeseRogoff1983} found that structural models could not beat a random walk out of sample, and \citet{Rossi2013} concludes that predictability is weak and unstable over time. \citet{Wright2008} reports that averaged forecasts are seldom much worse than the random walk, and \citet{DellaCorteSarnoTsiakas2009} show that Bayesian model averaging gives economic gains to an investor. For volatility the picture is different. \citet{Andersen2003} show that realized volatility can be modeled directly as an observed series, \citet{Corsi2009} introduces the HAR model, which has since become the usual benchmark, and \citet{Menkhoff2012} relate global FX volatility to carry trades and funding liquidity. The two studies closest to mine use large predictor sets for volatility. \citet{Christiansen2012} apply Bayesian model averaging to volatility in several asset classes, including foreign exchange, and find that credit risk and funding liquidity are the most consistent predictors. \citet{Alexandridis2024} look at 33 macroeconomic and financial predictors of realized volatility for seven currencies against the dollar and use forecast combination and dimension-reduction methods.
+
+My study is different from these in several respects. The selection is done with a spike-and-slab prior inside a HAR regression, so inclusion probabilities are reported for every predictor and can be compared across horizons and, through the recursive estimation, over time. The candidate set adds technology-sector variables and volatility spillovers from other currency pairs. The sample ends in December 2025 and therefore covers the high-rate period after 2022 and the recent rise of large technology firms. I also compare the model forecasts with option-implied volatility.
+
+The data are monthly. The target is built from the daily EUR/USD rate in the Federal Reserve H.10 release, and the 31 candidate predictors come from FRED, the ECB, Yahoo Finance and the geopolitical risk index of \citet{Caldara2022}. Estimation starts in 2001M1, and the forecasts are evaluated from 2010M1 to 2025M12.
+
+The results can be summarized as follows. At the one-month horizon, the selection model is the most accurate of the five models I compare under all three loss measures, and its gain over AR(1) and HAR is statistically significant. The posterior favors small models, with about two predictors included on average at $h=1$, and only the US--euro short-rate differential and negative US stock returns get noticeable support. The important variables also differ by horizon: the rate differential is included in nearly every draw from three months onward, and USD/JPY volatility enters at six months. The gain becomes smaller as the horizon increases, and at twelve months the mean-reverting AR(1) is the best model. The technology variables have a group inclusion probability of around 0.1 throughout the evaluation period, so the data do not support the idea that the recent AI boom has changed what drives euro--dollar volatility.
+
+These findings agree with \citet{Christiansen2012} in that macro-finance information helps beyond persistence at short horizons. The useful set is smaller in my data, however. Credit spreads, which they find important, have low inclusion probabilities once the rate differential and the stock market downside are in the model, and the uncertainty indices are also weak. For practitioners, the gains are modest and limited to short horizons, and option prices still contain information that the model misses. The main contribution of the paper is evidence on which variables matter for EUR/USD volatility at each horizon, based on a sample that includes the most recent years.
+
+Section 2 explains the model, estimation, forecasting, forecast comparison and tuning. Section 3 describes the data. Section 4 reports the results and Section 5 concludes.
+
+\section{Empirical Method}
+
+\subsection{Model}
+
+Let $r_{t,i}$ be the daily log return (in percent) on trading day $i$ of month $t$, and let $N_t$ be the number of returns in that month. Realized volatility over the $m$ months ending in month $t$ is
+\begin{equation}
+RV_t^{(m)}=\sqrt{\frac{252}{\sum_{j=0}^{m-1}N_{t-j}}\sum_{j=0}^{m-1}\sum_{i=1}^{N_{t-j}}r_{t-j,i}^{2}},\qquad y_t=\ln RV_t^{(1)}.
+\end{equation}
+For each horizon $h$ I estimate a direct forecasting regression
+\begin{equation}
+y_{t+h}=\mathbf{z}_t'\boldsymbol{\alpha}+\mathbf{x}_t'\boldsymbol{\beta}+\varepsilon_{t+h},\qquad \varepsilon_{t+h}\sim N(0,\sigma^2),
+\end{equation}
+where $\mathbf{z}_t=(1,\,y_t,\,\ln RV_t^{(3)},\,\ln RV_t^{(12)})'$ is a monthly HAR block and $\mathbf{x}_t$ contains the 31 candidate predictors. The HAR terms use one, three and twelve months instead of the usual day, week and month. Since I only have one price per day, the volatility of a single day would just be one absolute return, which is very noisy, and its log is not defined when the rate does not change. A further reason is that the monthly HAR block contains the AR(1) model as a special case.
+
+The HAR coefficients are always in the model and have a wide prior, $\boldsymbol{\alpha}\sim N(\mathbf{0},10\,\mathbf{I})$. Variable selection applies only to $\boldsymbol{\beta}$:
+\begin{equation}
+\beta_k\mid\gamma_k\sim N\!\left(0,\;\gamma_k b_1+(1-\gamma_k)b_0\right),\qquad \gamma_k\mid p\sim\text{Bernoulli}(p),\qquad p\sim\text{Beta}(a_0,c_0),
+\end{equation}
+with $b_0\ll b_1$ and $\sigma^2\sim IG(\alpha_0/2,\delta_0/2)$. I use $a_0=2$ and $c_0=8$, so the prior mean of $p$ is 0.2 (about six of the 31 predictors), and $\alpha_0=5$, $\delta_0=0.25$. With a prior on $p$, the data decide how sparse the model should be, and the prior also adjusts for the large number of candidates \citep{ScottBerger2010}. The values of $b_0$ and $b_1$ come from the tuning step in Section 2.5. One pair $(b_0,b_1)$ is used for all coefficients, so every predictor is standardized within each estimation window using the mean and standard deviation of that window only, which keeps later data out of the scaling. The two nonlinear terms, the squared VIX and the product of the VIX and the rate differential, are formed from the standardized series and then standardized again.
+
+\subsection{Estimation}
+
+Let $\mathbf{w}_t=(\mathbf{z}_t',\mathbf{x}_t')'$, $\boldsymbol{\theta}=(\boldsymbol{\alpha}',\boldsymbol{\beta}')'$ and $\mathbf{V}=\text{diag}(10\,\mathbf{1}_4,\;\boldsymbol{\Gamma}b_1+(\mathbf{1}-\boldsymbol{\Gamma})b_0)$. The Gibbs sampler draws in turn from
+\begin{align}
+\boldsymbol{\theta}\mid\sigma^2,\boldsymbol{\Gamma},\mathbf{Y} &\sim N\!\left(\bar{\mathbf{B}}\,\sigma^{-2}\mathbf{W}'\mathbf{Y},\;\bar{\mathbf{B}}\right),\qquad \bar{\mathbf{B}}=\left(\sigma^{-2}\mathbf{W}'\mathbf{W}+\mathbf{V}^{-1}\right)^{-1},\\
+\sigma^2\mid\boldsymbol{\theta},\mathbf{Y} &\sim IG\!\left(\tfrac{\alpha_0+T}{2},\;\tfrac{\delta_0+(\mathbf{Y}-\mathbf{W}\boldsymbol{\theta})'(\mathbf{Y}-\mathbf{W}\boldsymbol{\theta})}{2}\right),\\
+\Pr(\gamma_k=1\mid\beta_k,p) &=\frac{p\,N(\beta_k\mid0,b_1)}{p\,N(\beta_k\mid0,b_1)+(1-p)\,N(\beta_k\mid0,b_0)},\\
+p\mid\boldsymbol{\Gamma} &\sim\text{Beta}\!\left(a_0+K_1,\;c_0+K-K_1\right),
+\end{align}
+where $K_1=\sum_k\gamma_k$. Each $\gamma_k$ is set to one when a uniform draw falls below the probability in (6). The posterior inclusion probability (PIP) of a predictor is the fraction of retained draws in which its indicator equals one. Predictors in the same group are often correlated, and the sampler may then include one of them in some draws and another in other draws, which spreads the probability across the group. I therefore also report a group PIP, defined as the fraction of draws in which at least one member of the group is included. For the full sample I use 2{,}000 burn-in draws and keep 10{,}000. In each recursive window the selection model uses 1{,}000 and 4{,}000, and the benchmark regressions use 500 and 2{,}500.
+
+\subsection{Forecasting}
+
+For each retained draw $j$, I simulate $y_{T+h}^{(j)}=\mathbf{w}_T'\boldsymbol{\theta}^{(j)}+\sigma^{(j)}u^{(j)}$ with $u^{(j)}\sim N(0,1)$. The point forecast is the mean of these draws, and the 90\% predictive interval runs from the 5th to the 95th percentile. The QLIKE loss needs a forecast of the variance. Because $\exp(E[2y])$ is smaller than $E[\exp(2y)]$, I take the average of $\exp(2y_{T+h}^{(j)})$ over the draws instead of exponentiating the point forecast.
+
+\subsection{Out-of-sample forecasting performance comparison}
+
+All forecasts are recursive, with an expanding window that starts in 2001M1. For a target month $\tau$ between 2010M1 and 2025M12 (192 months), the forecast origin is $t=\tau-h$, and the estimation uses only pairs $(\mathbf{w}_s,y_{s+h})$ with $s+h\le t$, so that every target in the estimation sample was already known at the origin. The same 192 target months are used for every horizon.
+
+I compare five models. The first is a random walk on log volatility, $\hat{y}_{t+h}=y_t$. The second and third are Bayesian AR(1) and HAR regressions, the HAR using the monthly block $\mathbf{z}_t$. The fourth is a ``kitchen sink'' Bayesian regression with $\mathbf{z}_t$ and all 31 predictors under the same wide prior. The fifth is the HAR model with Bayesian variable selection, which I call HAR-BVS. The AR(1), HAR and kitchen-sink regressions are estimated by Gibbs sampling with independent normal and inverse-gamma priors.
+
+I use three accuracy measures. RMSE is computed on log volatility. The QLIKE loss, $L=RV^2/\hat{h}-\ln(RV^2/\hat{h})-1$, is computed for the variance and penalizes forecasts that are too low more heavily than forecasts that are too high; \citet{Patton2011} shows that it ranks models correctly even when realized volatility measures true volatility with noise. The log posterior predictive likelihood (LPPL) adds up the log predictive densities at the realized values, where each predictive density is approximated by a normal distribution with the mean and variance of the simulated draws. I also report $R^2_{OS}=1-\sum e_m^2/\sum e_{AR}^2$. AR(1) and HAR are nested in HAR-BVS, so I compare them with the test of \citet{ClarkWest2007}. For the comparison with the random walk I use the \citet{DieboldMariano1995} test. Both tests use a Newey--West variance with $h-1$ lags because forecast errors overlap when $h>1$.
+
+\subsection{Tuning procedure}
+
+The prior variances $b_0$ and $b_1$ decide how small a coefficient has to be before it is treated as zero, and the PIPs are sensitive to them, so they have to be tuned. I specify a set of candidate combinations, $b_0\in\{10^{-5},10^{-4},10^{-3}\}$ and $b_1\in\{0.0025,0.01,0.1,1\}$, and for each combination I produce one-month-ahead recursive forecasts for the validation period 2006M1--2009M12 (48 months), with estimation windows that start in 2001M1. I then choose the combination with the lowest validation RMSE and keep it fixed for all horizons and for the whole 2010--2025 evaluation period. The validation period ends before the evaluation period starts, so the tuning does not use any information from the months that are later used to compare the models.
+
+\section{Data}
+
+Table~\ref{tab:data} lists the candidate predictors, grouped by the channel through which they could affect euro--dollar volatility. The global risk group, which includes the policy uncertainty indices of \citet{Baker2016} and the geopolitical risk index of \citet{Caldara2022}, is meant to capture flight-to-safety episodes in which investors buy dollars and close risky positions. The rates group follows the carry-trade argument of \citet{Menkhoff2012}, since interest rate gaps determine carry positions and these positions tend to be closed at the same time when volatility rises. Policy rates were close to zero for long periods in both the US and the euro area, so I use the change in the two-year Treasury yield, which kept moving, instead of the policy rate. The real activity variables enter with a publication lag of one month for the US and two months for the euro area, and the uncertainty indices and the inflation gap enter with a lag of one month. The commodity, equity and FX spillover variables are realized volatilities computed from daily data in the same way as the target. For the S\&P 500 and for EUR/USD itself I also include the negative part of the monthly return, because sharp falls tend to raise future volatility more than rises do. The technology group (the Nasdaq-100 return minus the S\&P 500 return, and the realized volatility of the semiconductor index and of the Nasdaq-100) is included to test whether the growing weight of large technology firms in US equity markets has become a source of currency risk.
+
+\begin{table}[!htbp]
+\centering
+\caption{Candidate predictors (all measured at the end of month $t$)}
+\label{tab:data}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{llll}
+\toprule
+Group & Variable & Definition & Source \\
+\midrule
+Global risk & VIX, dVIX & log VIX (month-end) and its change & FRED \\
+ & BAA & Baa corporate yield minus 10Y Treasury & FRED \\
+ & EPU\_US, EPU\_EU & log policy uncertainty index, lag 1 & FRED (Baker et al.) \\
+ & GPR & log geopolitical risk index, lag 1 & Caldara--Iacoviello \\
+Rates & RDIFF & US 3M T-bill minus 3M Euribor & FRED, ECB \\
+ & TS\_US, TS\_EA & 10-year yield minus 3M rate & FRED, ECB \\
+ & INFDIFF & US CPI minus euro HICP inflation, lag 1 & FRED, ECB \\
+ & dUS2Y, dEUR3M & change in 2Y Treasury / 3M Euribor & FRED, ECB \\
+Real activity & IP\_US, IP\_EA & industrial production growth, lag 1 / 2 & FRED, ECB \\
+ & dUN\_US, dUN\_EA & change in unemployment rate, lag 1 / 2 & FRED, ECB \\
+Commodities & RV\_OIL, RV\_GOLD, & log realized vol.\ of WTI, gold and & FRED, Yahoo \\
+ & RV\_COPPER & copper futures & \\
+Equity & RV\_SPX, RV\_DAX & log realized vol.\ of S\&P 500 and DAX & Yahoo \\
+ & NEG\_SPX & $\min(r^{SPX}_t,0)$, monthly return & Yahoo \\
+Tech cycle & TECH\_REL & Nasdaq-100 minus S\&P 500 return & Yahoo \\
+ & RV\_SOX, RV\_NDX & log realized vol.\ of SOX and Nasdaq-100 & Yahoo \\
+FX spillover & RV\_GBP, RV\_JPY, & log realized vol.\ of GBP, JPY, CHF & FRED \\
+ & RV\_CHF & against the USD & \\
+Own return & NEG\_EUR & $\min(r^{EUR}_t,0)$, monthly return & FRED \\
+Nonlinear & VIX\_SQ, VIXxRDIFF & squared VIX; VIX $\times$ RDIFF (standardized) & constructed \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The monthly data run from 1999M1 to 2025M12. Estimation starts in 2001M1, because the twelve-month HAR term and the gold futures series, which begins in August 2000, need some earlier observations. I had to deal with a few problems in the data. FRED no longer provides the LBMA gold price, so gold volatility is computed from COMEX gold futures. The Euro Stoxx 50 history on Yahoo Finance only starts in 2007, so the DAX is used for euro-area stocks. The WTI price was negative on 20 April 2020, and I drop that day before computing log returns. US CPI and unemployment figures for October 2025 were never published because of the federal government shutdown, and the euro-area industrial production series I downloaded ends in September 2025. In both cases I carry the last available value forward, which only affects the last few forecast origins. The Cboe EuroCurrency volatility index (EVZ) is available only from November 2007 to March 2025, so I use it in Section 4.6 and not as a predictor.
+
+Figure~\ref{fig:rv} shows the target. Annualized realized volatility averages 8.5\% with a standard deviation of 3.2, and it ranges from 3.1\% to 24.0\%, the maximum being reached in December 2008. The first-order autocorrelation of log volatility is 0.715, which gives a half-life of about two months, and an augmented Dickey--Fuller test with two lags has a statistic of $-4.13$ against a 5\% critical value of $-2.87$. Log volatility is therefore persistent but mean-reverting. For this reason the AR(1) model is a meaningful benchmark, whereas the random walk ignores the mean reversion.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/Fig1_RV.png}
+\caption{Monthly realized volatility of EUR/USD and month-end EVZ implied volatility}
+\label{fig:rv}
+\end{figure}
+
+\section{Estimation Results}
+
+\subsection{Competing models and tuning}
+
+The five competing models are described in Section 2.4. AR(1) is the main benchmark, since log volatility is mean-reverting, and HAR is the standard model in the volatility literature. Table~\ref{tab:tune} shows the tuning results. The combination $b_0=10^{-4}$, $b_1=0.01$ gives the lowest validation RMSE (0.2458) and also the highest LPPL ($-1.42$), so the choice would be the same under either criterion. The slab standard deviation is then 0.1, so a one-standard-deviation change in a predictor can move expected volatility by roughly ten percent. The widest slab ($b_1=1$) performs worst. With a very wide slab, moderate coefficients are pushed into the spike and the few that remain in the slab are hardly shrunk.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tuning on the validation period 2006M1--2009M12 ($h=1$, 48 forecasts)}
+\label{tab:tune}
+\small
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{4}{c}{RMSE} & \multicolumn{4}{c}{LPPL} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-9}
+$b_0$ \textbackslash\ $b_1$ & 0.0025 & 0.01 & 0.1 & 1 & 0.0025 & 0.01 & 0.1 & 1 \\
+\midrule
+$10^{-5}$ & 0.2477 & 0.2477 & 0.2501 & 0.2572 & $-2.03$ & $-1.98$ & $-2.56$ & $-4.41$ \\
+$10^{-4}$ & 0.2485 & \textbf{0.2458} & 0.2488 & 0.2535 & $-1.90$ & $\mathbf{-1.42}$ & $-2.24$ & $-3.28$ \\
+$10^{-3}$ & 0.2550 & 0.2539 & 0.2529 & 0.2544 & $-3.02$ & $-2.60$ & $-2.43$ & $-2.61$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Which model forecasts best?}
+
+Table~\ref{tab:oos} reports the out-of-sample results. At $h=1$, HAR-BVS has the lowest RMSE (0.262) and QLIKE (0.153) and the highest LPPL ($-17.3$). Relative to AR(1), its $R^2_{OS}$ is 8.6\%, compared with 5.9\% for HAR, and the Clark--West test rejects equal accuracy against AR(1) ($p<0.001$) as well as against HAR ($p=0.005$). It is also significantly more accurate than the random walk according to the Diebold--Mariano test ($p=0.001$). The kitchen-sink regression has the same information as HAR-BVS but no selection, and its RMSE is higher than that of AR(1) ($R^2_{OS}=-14.2\%$) and about the same as the random walk. So the improvement comes from the selection step, since adding all predictors at once makes the forecasts worse.
+
+\begin{table}[!htbp]
+\centering
+\caption{Out-of-sample forecast comparison, targets 2010M1--2025M12 (192 months)}
+\label{tab:oos}
+\small
+\begin{tabular}{llcccccc}
+\toprule
+$h$ & Model & RMSE & QLIKE & LPPL & $R^2_{OS}$ (\%) & CW $p$ vs AR & CW $p$ vs HAR \\
+\midrule
+1 & Random walk & 0.294 & 0.187 & $-39.9$ & $-15.0$ & -- & -- \\
+ & AR(1) & 0.274 & 0.156 & $-26.2$ & 0.0 & -- & -- \\
+ & HAR & 0.266 & 0.156 & $-20.7$ & 5.9 & 0.001 & -- \\
+ & Kitchen sink & 0.293 & 0.190 & $-36.1$ & $-14.2$ & 0.039 & 0.634 \\
+ & HAR-BVS & \textbf{0.262} & \textbf{0.153} & $\mathbf{-17.3}$ & \textbf{8.6} & 0.000 & 0.005 \\
+\midrule
+3 & Random walk & 0.352 & 0.269 & $-74.3$ & $-21.8$ & -- & -- \\
+ & AR(1) & 0.319 & 0.204 & $-55.7$ & 0.0 & -- & -- \\
+ & HAR & 0.318 & 0.208 & $\mathbf{-54.1}$ & 0.7 & 0.117 & -- \\
+ & Kitchen sink & 0.360 & 0.274 & $-90.1$ & $-27.1$ & 0.009 & 0.023 \\
+ & HAR-BVS & \textbf{0.311} & \textbf{0.200} & $-56.0$ & \textbf{5.3} & 0.001 & 0.001 \\
+\midrule
+6 & Random walk & 0.420 & 0.404 & $-108.5$ & $-34.5$ & -- & -- \\
+ & AR(1) & 0.362 & \textbf{0.254} & $\mathbf{-80.9}$ & 0.0 & -- & -- \\
+ & HAR & 0.381 & 0.286 & $-93.6$ & $-10.5$ & 0.835 & -- \\
+ & Kitchen sink & 0.388 & 0.325 & $-110.7$ & $-14.6$ & 0.010 & 0.005 \\
+ & HAR-BVS & \textbf{0.359} & 0.280 & $-99.2$ & \textbf{1.6} & 0.010 & 0.003 \\
+\midrule
+12 & Random walk & 0.486 & 0.554 & $-137.1$ & $-52.9$ & -- & -- \\
+ & AR(1) & \textbf{0.393} & \textbf{0.288} & $\mathbf{-98.5}$ & 0.0 & -- & -- \\
+ & HAR & 0.433 & 0.369 & $-126.6$ & $-21.8$ & 0.940 & -- \\
+ & Kitchen sink & 0.498 & 0.449 & $-176.0$ & $-60.7$ & 0.231 & 0.039 \\
+ & HAR-BVS & 0.408 & 0.332 & $-143.9$ & $-7.8$ & 0.024 & 0.001 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\footnotesize{Notes: RMSE on log volatility; QLIKE on the variance scale; LPPL is the sum of log predictive densities (higher is better). $R^2_{OS}$ is relative to AR(1). CW is the one-sided Clark--West test with Newey--West variance ($h-1$ lags). Bold marks the best value in each column for a given horizon.}
+\end{table}
+
+The ranking depends on the horizon. At $h=3$, HAR-BVS still has the lowest RMSE and QLIKE, though HAR has a slightly higher LPPL. At $h=6$, HAR-BVS has the lowest RMSE by a small margin, but AR(1) is better under QLIKE and LPPL, which take the whole predictive distribution into account. At $h=12$, AR(1) is best under all three measures. HAR-BVS beats the random walk at three and six months (Diebold--Mariano $p=0.030$ and $0.025$), but at twelve months the difference is not significant ($p=0.154$). This pattern is what one would expect for a mean-reverting series with a half-life of about two months, because after a few months the best forecast is close to the long-run mean and extra parameters mostly add estimation noise. HAR does worse than AR(1) from six months on, probably because its highly correlated lag terms get unstable weights at long horizons. The Clark--West $p$-values for HAR-BVS stay small at $h=12$ even though its $R^2_{OS}$ is negative, because the test corrects for the estimation noise of the larger nested model. For the long horizons I rely more on the loss values than on these $p$-values.
+
+Figure~\ref{fig:cum} shows how the one-month gain over AR(1) builds up over time. HAR-BVS gains a little in 2010--2013, loses this in 2014--2016 and then gains steadily in 2017--2019. Part of the gain is lost in 2020, when the COVID shock hit all of the models, the difference stays roughly flat until 2023, and it increases again in 2024. The advantage is therefore spread over several periods. When the sample is split, the RMSE ratio of HAR-BVS to AR(1) is 0.943 for 2010--2019 and 0.970 for 2020--2025.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.70\textwidth]{figures/Fig7_CumSSE.png}
+\caption{Cumulative difference in squared forecast errors at $h=1$ (positive and rising means HAR-BVS is doing better)}
+\label{fig:cum}
+\end{figure}
+
+\subsection{Posterior probabilities of importance}
+
+Figure~\ref{fig:pip} shows the full-sample PIPs for each horizon, and Table~\ref{tab:coef} gives the group PIPs together with the one-month coefficient estimates. The posterior prefers small models. At $h=1$ the posterior mean of $p$ is 0.10, half of its prior mean, and the average number of included predictors is 2.0 at $h=1$, 2.6 at $h=3$, 5.8 at $h=6$ and 3.1 at $h=12$.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.47\textwidth]{figures/Fig3_PIP_heatmap.png}
+\caption{Posterior inclusion probabilities, full sample (2001M1--2025M12), by horizon}
+\label{fig:pip}
+\end{figure}
+
+At $h=1$ two predictors stand out. The short-rate differential has a PIP of 0.49 and a negative coefficient, so euro--dollar volatility tends to be higher when US short rates are low compared with euro rates. In my sample the differential was negative mainly in 2001--2004 and 2008--2014, after the Federal Reserve had cut rates faster and further than the ECB, and these were relatively volatile years for the currency. The negative part of the S\&P 500 return has a PIP of 0.28 and also a negative coefficient, which means that a sharp fall in US stocks is followed by higher FX volatility in the next month. This asymmetry is well known in equity markets, and here it appears as a spillover from stocks to currencies. The VIX has a PIP of 0.17, and all other predictors are below 0.12. Once the rate differential and the stock market downside are included, credit spreads, policy and geopolitical uncertainty, real activity and commodity volatility receive very little weight.
+
+\begin{table}[!htbp]
+\centering
+\caption{Group PIPs by horizon, and selected posterior estimates at $h=1$ (full sample)}
+\label{tab:coef}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc@{\hskip 1.2em}lccc}
+\toprule
+Group & $h=1$ & $h=3$ & $h=6$ & $h=12$ & Coefficient ($h=1$) & Mean & 90\% interval & PIP \\
+\midrule
+Global risk & 0.30 & 0.26 & 0.40 & 0.43 & Constant & 0.575 & [0.286, 0.851] & -- \\
+Rates & 0.61 & 1.00 & 1.00 & 1.00 & $y_t$ & 0.269 & [0.124, 0.419] & -- \\
+Real activity & 0.08 & 0.10 & 0.26 & 0.19 & $\ln RV^{(3)}_t$ & 0.440 & [0.245, 0.636] & -- \\
+Commodities & 0.07 & 0.26 & 0.66 & 0.19 & $\ln RV^{(12)}_t$ & 0.005 & [$-0.151$, 0.164] & -- \\
+Equity & 0.33 & 0.19 & 0.20 & 0.24 & RDIFF & $-0.037$ & [$-0.089$, 0.001] & 0.49 \\
+Tech cycle & 0.12 & 0.09 & 0.27 & 0.14 & NEG\_SPX & $-0.023$ & [$-0.068$, 0.002] & 0.28 \\
+FX spillover & 0.13 & 0.14 & 0.90 & 0.14 & VIX & 0.015 & [$-0.008$, 0.069] & 0.17 \\
+Own return & 0.10 & 0.07 & 0.12 & 0.05 & TS\_US & 0.011 & [$-0.009$, 0.050] & 0.11 \\
+Nonlinear & 0.07 & 0.14 & 0.32 & 0.11 & NEG\_EUR & $-0.013$ & [$-0.035$, 0.003] & 0.10 \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.3em}
+\footnotesize{Notes: A group PIP is the share of draws with at least one member of the group included. Coefficients on standardized predictors; the HAR block is always included.}
+\end{table}
+
+At longer horizons the rate differential is included in almost every draw, with a PIP of 1.00 at $h=3$, 6 and 12. This is consistent with the carry-trade view. Interest rate gaps change slowly and carry positions are built up over months, so a funding variable of this kind should matter more for the level of volatility over the next several months than for next month alone. I keep the differential in levels because the level is what determines carry positions. At $h=6$, USD/JPY volatility (PIP 0.89), gold volatility (0.56) and the change in the two-year yield (0.51) are also included, and the FX spillover group reaches 0.90. The set of important variables therefore changes with the horizon, which I think is reasonable: volatility in the next month reacts mostly to recent stock market falls and to risk appetite, while volatility several months ahead depends more on funding conditions and on stress coming from other markets. The yen, as a funding and safe-haven currency, is a plausible channel at six months. Still, a high full-sample PIP does not guarantee better out-of-sample forecasts, and at $h=12$ mean reversion matters more.
+
+The PIPs also depend on the prior variances, which is why the tuning step is needed. Over the twelve combinations on the grid, the PIP of the rate differential goes from 0.01 to 0.83 and that of NEG\_SPX from 0.00 to 0.80, both being highest when the spike is narrow. The order of the leading predictors is more stable than their PIP levels, since in every combination the only predictors with a PIP above 0.35 are RDIFF and NEG\_SPX. With an untuned choice of $(b_0,b_1)$ the same data could look either sparse or dense, so the PIPs I report are those at the combination with the lowest validation RMSE.
+
+\subsection{Point forecasts and predictive distributions}
+
+Figure~\ref{fig:oos} plots the one-month posterior predictive means of HAR-BVS, HAR and AR(1) with the 90\% predictive interval of HAR-BVS. The three forecasts move closely together because persistence dominates. The realized value lies inside the 90\% interval in 88\% of the 192 months, close to the nominal level, and the largest errors come from sudden jumps that lagged variables could not predict.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/Fig2_OOS_H1.png}
+\caption{One-month-ahead posterior predictive means and realized log volatility, 2010M1--2025M12}
+\label{fig:oos}
+\end{figure}
+
+Figure~\ref{fig:ppd} shows three predictive distributions. For March 2020, the realized value (a log RV of 2.68, or 14.6\% annualized) lies far in the right tail of both the HAR-BVS and the HAR distribution, because the information available at the end of February gave no warning of the COVID shock. For December 2025 the realized value of 4.4\% lies near the lower end of both distributions. The third panel is a true forecast made with the full-sample model at the end of 2025 for January 2026. Its mean is 4.9\% and the 90\% interval goes from 3.2\% to 7.3\%. The realized value was 7.2\%, just inside the upper limit.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/Fig5_Predictive.png}
+\caption{Posterior predictive distributions of log realized volatility}
+\label{fig:ppd}
+\end{figure}
+
+Figure~\ref{fig:path} shows the forecasts from the end of 2025 for horizons one to twelve, each from its own direct regression. The forecast path rises slowly from 4.9\% toward the sample mean, as mean reversion implies. No 2026 data were used for these forecasts, but realized values for January to October 2026 are now available. Nine of the ten realized values are inside the 90\% bands, and the average realized log volatility (1.67) is very close to the average forecast (1.66).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.66\textwidth]{figures/Fig6_Path2026.png}
+\caption{Forecast path from 2025M12 for horizons 1 to 12 with 90\% bands; red triangles are realized 2026 values not used in estimation}
+\label{fig:path}
+\end{figure}
+
+\subsection{Has the technology sector become a driver?}
+
+Figure~\ref{fig:gpt} plots group PIPs from the recursive one-month estimations. The rates group is high in 2010--2014, falls to about 0.3 in 2015--2019, when the Federal Reserve was gradually raising rates and the ECB had negative rates, and rises again after 2020. The equity group increases from about 0.1 to 0.3 after 2022. The technology group stays near 0.1 for the whole period. As a second check, I re-estimate the full-sample one-month model with a post-2020 dummy variable and its interactions with the three technology variables. The interaction with the relative performance of the Nasdaq-100 has a PIP of 0.20 and a negative coefficient, which suggests that months in which technology stocks outperform are followed by calmer currency markets. The other interactions have PIPs below 0.07. With only 72 months after 2020, the evidence that the technology boom has become a new source of euro--dollar volatility is weak.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/Fig4_GroupPIP_time.png}
+\caption{Group PIPs from the recursive estimation windows, $h=1$}
+\label{fig:gpt}
+\end{figure}
+
+\subsection{Comparison with option-implied volatility}
+
+Table~\ref{tab:opt} compares the forecasts with the month-end EVZ over 2010M1--2025M3. EVZ measures the 30-day implied volatility of options on a euro currency trust, so it matches the one-month horizon. On average, log EVZ is 0.17 higher than the realized log volatility of the following month, meaning that implied volatility is about 19\% above the volatility that is later realized. This difference is the variance risk premium. Used as it is, EVZ is therefore a poor forecast, with an RMSE of 0.294. After its average bias is removed, the RMSE falls to 0.239, which is lower than that of HAR-BVS over the same months (0.265). (The bias correction uses the full-sample average, which favors EVZ a little.) In a regression of realized log volatility on both forecasts, the coefficient on EVZ is 0.83 (standard error 0.15) and the coefficient on HAR-BVS is 0.15 (standard error 0.18). Most of the information in the model forecast seems to be already contained in option prices.
+
+\begin{table}[!htbp]
+\centering
+\caption{HAR-BVS and option-implied volatility, $h=1$, targets 2010M1--2025M3 (183 months)}
+\label{tab:opt}
+\small
+\begin{tabular}{lc@{\hskip 3em}lc}
+\toprule
+\multicolumn{2}{l}{Forecast accuracy (RMSE, log)} & \multicolumn{2}{l}{Selling one-month variance at EVZ$^2$} \\
+\midrule
+log EVZ & 0.294 & Always short: mean payoff / strike & 0.202 ($t=6.5$) \\
+log EVZ, bias removed & 0.239 & Short only if HAR-BVS $<$ EVZ$^2$ & 0.146 ($t=4.5$) \\
+HAR-BVS & 0.265 & Share of months signal says short & 0.79 \\
+HAR & 0.267 & Encompassing: $b_{EVZ}$ / $b_{BVS}$ & 0.83 / 0.15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The right side of Table~\ref{tab:opt} looks at a simple trade in a one-month variance swap with the strike set at EVZ$^2$. Selling variance every month earns on average 20\% of the strike and makes money in 74\% of the months, so the risk premium is large and quite stable. If the position is switched to buying variance whenever the HAR-BVS variance forecast is above the strike, the average payoff falls to 15\%. The model says to buy in about one month in five, but in those months realized variance still ended below the strike on average. The model is therefore more useful for judging realized-volatility risk than for timing trades against implied volatility.
+
+\subsection{Interpretation and implications}
+
+Most of what can be predicted about euro--dollar volatility comes from its own persistence, and macroeconomic and financial variables help mainly at short horizons, which supports keeping the HAR block outside the selection step. The variables that matter are related to funding conditions and risk appetite, in line with the carry-trade explanation of \citet{Menkhoff2012} and the credit and liquidity channel in \citet{Christiansen2012}. Without selection, the same predictors make the forecasts worse.
+
+\section{Concluding Remarks}
+
+I forecast the monthly realized volatility of EUR/USD with a monthly HAR regression and a spike-and-slab prior over 31 candidate predictors. From 2010 to 2025, the selection model gives the most accurate one-month forecasts, with 8.6\% lower squared error than AR(1) and a significant gain over HAR. The improvement is smaller at three and six months and disappears at twelve months, where AR(1) is best. The selected models are small, the leading predictors are the US--euro short-rate differential and the negative part of US stock returns, and the important variables change with the horizon. The technology variables get little weight before or after 2020.
+
+For academic work, the results suggest that only a small part of a large predictor set is useful for FX volatility forecasting, that this part depends on the horizon, and that inclusion probabilities should be reported together with their sensitivity to the prior. For policy and risk management, a sharp fall in US stock prices or a rate gap in favor of the euro is an early signal of higher euro--dollar volatility in the following month, which is relevant for margin and hedging decisions.
+
+The study has some limitations. Realized volatility comes from one daily rate, about 21 returns a month, so it measures true volatility with noise. The normal errors understate tail risk in months like March 2020, and Student-$t$ or stochastic-volatility errors would be a natural extension. The recursive PIPs show that the importance of predictors changes over time, which suggests trying time-varying inclusion probabilities. The macro series are revised data, so they differ from what was known in real time. Finally, EVZ ends in March 2025, and over-the-counter implied volatilities would allow a fuller option comparison.
+
+\newpage
+\singlespacing
+\begin{thebibliography}{99}
+\setlength{\itemsep}{4pt}
+
+\bibitem[Alexandridis et~al.(2024)]{Alexandridis2024} Alexandridis, A.~K., Panopoulou, E., and Souropanis, I. (2024). Forecasting exchange rate volatility: An amalgamation approach. \textit{Journal of International Financial Markets, Institutions and Money}, 97, 102067.
+
+\bibitem[Andersen et~al.(2003)]{Andersen2003} Andersen, T.~G., Bollerslev, T., Diebold, F.~X., and Labys, P. (2003). Modeling and forecasting realized volatility. \textit{Econometrica}, 71(2), 579--625.
+
+\bibitem[Baker et~al.(2016)]{Baker2016} Baker, S.~R., Bloom, N., and Davis, S.~J. (2016). Measuring economic policy uncertainty. \textit{Quarterly Journal of Economics}, 131(4), 1593--1636.
+
+\bibitem[Caldara and Iacoviello(2022)]{Caldara2022} Caldara, D., and Iacoviello, M. (2022). Measuring geopolitical risk. \textit{American Economic Review}, 112(4), 1194--1225.
+
+\bibitem[Christiansen et~al.(2012)]{Christiansen2012} Christiansen, C., Schmeling, M., and Schrimpf, A. (2012). A comprehensive look at financial volatility prediction by economic variables. \textit{Journal of Applied Econometrics}, 27(6), 956--977.
+
+\bibitem[Clark and West(2007)]{ClarkWest2007} Clark, T.~E., and West, K.~D. (2007). Approximately normal tests for equal predictive accuracy in nested models. \textit{Journal of Econometrics}, 138(1), 291--311.
+
+\bibitem[Corsi(2009)]{Corsi2009} Corsi, F. (2009). A simple approximate long-memory model of realized volatility. \textit{Journal of Financial Econometrics}, 7(2), 174--196.
+
+\bibitem[Della Corte et~al.(2009)]{DellaCorteSarnoTsiakas2009} Della Corte, P., Sarno, L., and Tsiakas, I. (2009). An economic evaluation of empirical exchange rate models. \textit{Review of Financial Studies}, 22(9), 3491--3530.
+
+\bibitem[Diebold and Mariano(1995)]{DieboldMariano1995} Diebold, F.~X., and Mariano, R.~S. (1995). Comparing predictive accuracy. \textit{Journal of Business and Economic Statistics}, 13(3), 253--263.
+
+\bibitem[George and McCulloch(1993)]{GeorgeMcCulloch1993} George, E.~I., and McCulloch, R.~E. (1993). Variable selection via Gibbs sampling. \textit{Journal of the American Statistical Association}, 88(423), 881--889.
+
+\bibitem[Meese and Rogoff(1983)]{MeeseRogoff1983} Meese, R.~A., and Rogoff, K. (1983). Empirical exchange rate models of the seventies: Do they fit out of sample? \textit{Journal of International Economics}, 14(1--2), 3--24.
+
+\bibitem[Menkhoff et~al.(2012)]{Menkhoff2012} Menkhoff, L., Sarno, L., Schmeling, M., and Schrimpf, A. (2012). Carry trades and global foreign exchange volatility. \textit{Journal of Finance}, 67(2), 681--718.
+
+\bibitem[Patton(2011)]{Patton2011} Patton, A.~J. (2011). Volatility forecast comparison using imperfect volatility proxies. \textit{Journal of Econometrics}, 160(1), 246--256.
+
+\bibitem[Rossi(2013)]{Rossi2013} Rossi, B. (2013). Exchange rate predictability. \textit{Journal of Economic Literature}, 51(4), 1063--1119.
+
+\bibitem[Scott and Berger(2010)]{ScottBerger2010} Scott, J.~G., and Berger, J.~O. (2010). Bayes and empirical-Bayes multiplicity adjustment in the variable-selection problem. \textit{Annals of Statistics}, 38(5), 2587--2619.
+
+\bibitem[Wright(2008)]{Wright2008} Wright, J.~H. (2008). Bayesian model averaging and exchange rate forecasts. \textit{Journal of Econometrics}, 146(2), 329--341.
+
+\end{thebibliography}
+
+\end{document}
